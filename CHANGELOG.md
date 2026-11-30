@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.8.0 (2026-11-30)
+
+### Feat
+
+- LaTeX hooks for citation spacing, chktex and undefined references in the build log
+
+### Fix
+
+- LaTeX hooks catch hard-wrapped citations, broken .chktexrc and wrapped non-ASCII log keys
+
 ## v0.7.1 (2026-11-09)
 
 ### Fix
