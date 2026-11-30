@@ -241,6 +241,36 @@ code_refs:
   # unlinked `path::symbol` code spans.
   autofix: true
 
+latex_cites:
+  scan_globs:
+    - "**/*.tex"
+  exclude_globs:
+    - "**/.venv/**"
+    - "**/site-packages/**"
+    - "**/node_modules/**"
+  # Parenthetical citation commands that need a ~ before them. \citet, \textcite,
+  # \citealp and \citealt are deliberately absent. In natbib author-year, \cite
+  # is textual: drop "cite" from this list there.
+  tilde_commands:
+    - cite
+    - citep
+    - parencite
+    - autocite
+
+chktex:
+  scan_globs:
+    - "**/*.tex"
+  exclude_globs:
+    - "**/.venv/**"
+    - "**/site-packages/**"
+    - "**/node_modules/**"
+  # Fail when chktex is missing instead of skipping (or DOC_CHECK_CHKTEX_REQUIRE=1).
+  require_chktex: false
+
+latex_log:
+  # Build logs to check when the hook passes none, e.g. [paper/main.log].
+  logs: []
+
 runner:
   # Execution order for checks — cheapest/fastest first for effective fail-fast behaviour.
   # Any check_*.py module not listed here is auto-appended in alphabetical order.
@@ -254,6 +284,9 @@ runner:
     - mermaid
     - links
     - code_refs
+    - latex_cites
+    - chktex
+    - latex_log
   # Human-readable labels for console output
   labels:
     make_refs: Make Ref Audit
@@ -265,3 +298,6 @@ runner:
     mermaid: Mermaid Audit
     links: Link Audit
     code_refs: Code Ref Audit
+    latex_cites: LaTeX Cite Audit
+    chktex: ChkTeX Audit
+    latex_log: LaTeX Log Audit
