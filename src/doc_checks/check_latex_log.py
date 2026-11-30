@@ -23,13 +23,14 @@ _cfg = get_config().get("latex_log", {})
 LOGS: list[str] = _cfg.get("logs", [])
 
 # "LaTeX Warning: Reference `fig:a' on page 3 undefined", "Package natbib Warning: Citation `x' on page 1 undefined".
-_UNDEFINED = re.compile(r"(?:Reference|Citation) [`'].+?' on page \S+ undefined")
-# TeX wraps log lines at 79 characters (max_print_line), splitting long warnings.
+_UNDEFINED = re.compile(r"(?:Reference|Citation) [`'].+?' on page \S+ undefined|There were undefined (?:references|citations)")
+# TeX wraps log lines at 79 bytes (max_print_line), splitting long warnings. The log is read as
+# latin-1 so one character is one byte, even for a UTF-8 key like "Müller2020".
 _WRAP = 79
 
 
 def unwrap(text: str) -> str:
-    """Join lines that TeX wrapped at exactly 79 characters."""
+    """Join lines that TeX wrapped at exactly 79 bytes (latin-1 characters)."""
     out: list[str] = []
     for line in text.splitlines():
         if out and len(out[-1]) % _WRAP == 0 and out[-1]:
@@ -48,15 +49,17 @@ def run(files: list[str] | None = None) -> CheckResult:
     if not logs:
         return CheckResult(passed=True, message="No log configured (pass log paths as hook args).")
     details: list[str] = []
-    checked = 0
+    missing: list[str] = []
     for raw in logs:
         path = REPO_ROOT / raw
         if not path.is_file():
+            missing.append(raw)
             continue
-        checked += 1
-        details += [f"{raw}: {w}" for w in undefined(path.read_text(errors="replace"))]
+        details += [f"{raw}: {w}" for w in undefined(path.read_bytes().decode("latin-1"))]
     if not details:
-        return CheckResult(passed=True, message=f"No undefined references or citations in {checked} log(s).")
+        note = f"; not found (no build to judge): {', '.join(missing)}" if missing else ""
+        checked = len(logs) - len(missing)
+        return CheckResult(passed=True, message=f"No undefined references or citations in {checked} log(s){note}.")
     return CheckResult(
         passed=False,
         message=f"{len(details)} undefined reference(s) or citation(s) in the last build.",

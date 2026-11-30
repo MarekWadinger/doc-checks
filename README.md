@@ -256,7 +256,10 @@ most CI runners lack); set `require_chktex: true` or
 Runs before push and fails when the last build's log has an undefined
 reference or citation, which pdflatex reports only as a warning (the PDF shows
 `??`). Pass the log paths as hook `args`, or set `latex_log.logs`. A log that
-does not exist passes, since there is no build to judge.
+does not exist passes, since there is no build to judge; the message names it.
+Pre-push hooks run only when installed: set
+`default_install_hook_types: [pre-commit, pre-push]` in your config, or run
+`pre-commit install --hook-type pre-push`.
 
 #### Pair with: `lychee` (external links)
 

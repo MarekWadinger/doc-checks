@@ -13,6 +13,9 @@ Available checks:
     - mermaid:    Mermaid diagram syntax (via ``mmdc``, skipped if missing)
     - links:      File references in markdown are links, and every link resolves
     - code_refs:  Symbol links (``file.py::func``) keep their line anchor on the definition
+    - latex_cites: ``~`` before parenthetical citations, no spaces in key lists
+    - chktex:     chktex with the repo's ``.chktexrc`` (skipped if chktex missing)
+    - latex_log:  Undefined references or citations in a LaTeX build log
 
 Usage (console scripts installed with the package):
     doc-check                  # Run all checks

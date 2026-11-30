@@ -57,6 +57,32 @@ def test_escaped_percent_is_not_a_comment() -> None:
     assert lc.find_problems(r"5\% of units \citep{a}", NATBIB) == [(1, r"needs ~ before \citep")]
 
 
+def test_hard_wrapped_citation_at_line_start_is_flagged() -> None:
+    # The newline is a space, so LaTeX can break before the citation.
+    assert lc.find_problems("as shown before\n\\citep{a}.", NATBIB) == [(2, r"needs ~ before \citep")]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "\n\\citep{a} after a blank line",
+        "as shown before%\n\\citep{a}",
+        "\\citep{a} on the first line",
+        "  \\citep{a} indented at a paragraph start",
+    ],
+)
+def test_line_start_without_a_preceding_space_passes(text: str) -> None:
+    assert lc.find_problems(text, NATBIB) == []
+
+
+def test_comment_after_double_backslash_is_ignored() -> None:
+    assert lc.find_problems(r"a & b \\% see \citep{a}", NATBIB) == []
+
+
+def test_empty_command_list_checks_only_key_lists() -> None:
+    assert lc.find_problems(r"word \emph{x} and \citep{a, b}", []) == [(1, r"space inside citation keys: \citep{a, b}")]
+
+
 def test_tilde_commands_are_configurable() -> None:
     # natbib author-year: \cite is textual, so a repo drops it from the list.
     assert lc.find_problems(r"as \cite{a} show", ["citep"]) == []
@@ -112,6 +138,24 @@ def test_chktex_reports_warning_and_honours_chktexrc(repo: Path) -> None:
     assert ck.run(["main.tex"]).passed
 
 
+@pytest.mark.skipif(shutil.which("chktex") is None, reason="chktex not installed")
+def test_chktex_broken_rc_fails(repo: Path) -> None:
+    (repo / "main.tex").write_text("Clean text.\n")
+    (repo / ".chktexrc").write_text("CmdLine { -n2 \n")
+    result = ck.run(["main.tex"])
+    assert not result.passed
+    assert "chktex failed" in result.details[0]
+
+
+@pytest.mark.skipif(shutil.which("chktex") is None, reason="chktex not installed")
+def test_chktex_does_not_follow_input_into_excluded_files(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(ck, "EXCLUDE_GLOBS", ["tables/**"])
+    (repo / "tables").mkdir()
+    (repo / "tables" / "t.tex").write_text("See Table \\ref{t}.\n")  # would warn W2
+    (repo / "main.tex").write_text("\\input{tables/t}\n")
+    assert ck.run(["main.tex", "tables/t.tex"]).passed
+
+
 # --------------------------------------------------------------------------- #
 # latex log
 # --------------------------------------------------------------------------- #
@@ -129,9 +173,25 @@ def test_log_flags_undefined_reference_and_wrapped_citation(repo: Path) -> None:
     ]
 
 
-def test_log_missing_or_clean_passes(repo: Path) -> None:
+def test_log_wrapped_non_ascii_key_is_joined(repo: Path) -> None:
+    # TeX wraps at 79 bytes; "ü" is two bytes in UTF-8, so the line is 78 characters.
+    head = "Package natbib Warning: Citation `M\u00fcller2020WindTurbineSCADAAlarms' on page 1 "
+    assert len(head.encode()) == 79
+    (repo / "main.log").write_bytes(f"{head}\nundefined on input line 3.\n".encode())
+    result = ll.run(["main.log"])
+    assert not result.passed
+
+
+def test_log_summary_line_is_flagged(repo: Path) -> None:
+    (repo / "main.log").write_text("LaTeX Warning: There were undefined references.\n")
+    assert not ll.run(["main.log"]).passed
+
+
+def test_log_missing_or_clean_passes_and_names_missing(repo: Path) -> None:
     (repo / "main.log").write_text("Output written on main.pdf (20 pages).\n")
-    assert ll.run(["main.log", "absent.log"]).passed
+    result = ll.run(["main.log", "absent.log"])
+    assert result.passed
+    assert "absent.log" in result.message
 
 
 def test_log_unconfigured_passes(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
