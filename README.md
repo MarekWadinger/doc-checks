@@ -38,6 +38,10 @@ repos:
       - id: doc-check-mermaid
       - id: doc-check-links
       - id: doc-check-code-refs
+      - id: doc-check-latex-cites  # LaTeX repos
+      - id: doc-check-chktex
+      - id: doc-check-latex-log
+        args: [paper/main.log]     # the build log(s) to check before push
 ```
 
 Pick only the hooks that fit: `doc-check-make-refs` fails when it finds no
@@ -224,6 +228,35 @@ reference should survive edits. Missing link targets are reported by
 review and stage, and scans every markdown file `doc-check-links` scans.
 Skip a line with `<!-- doc-checks: ignore-code-refs -->`. Config key
 (`code_refs:`): `autofix`. `--check` reports without rewriting.
+
+#### `doc-check-latex-cites`
+
+Citation spacing in `.tex` files. A parenthetical citation takes a
+non-breaking space (`text~\citep{a}`), so a line never breaks before it. A
+textual `\citet{a} show` is the subject and takes none, nor do `\citealp` and
+`\citealt` inside parentheses. Key lists take no spaces (`\citep{a,b}`).
+Comments are ignored. Unlike `tilde-cite` from
+[pre-commit-latex-hooks](https://github.com/jonasbb/pre-commit-latex-hooks),
+which matches only `\cite`, this covers natbib and biblatex. Config keys
+(`latex_cites:`): `tilde_commands` (default `cite`, `citep`, `parencite`,
+`autocite`; drop `cite` for natbib author-year, where it is textual),
+`scan_globs`, `exclude_globs`.
+
+#### `doc-check-chktex`
+
+Runs `chktex` with the repo's `.chktexrc` (when there is one) and fails on any
+warning. Silence a single false positive on its line with `% chktex N`.
+Silently passes when `chktex` is not installed (it ships with TeX Live, which
+most CI runners lack); set `require_chktex: true` or
+`DOC_CHECK_CHKTEX_REQUIRE=1` to fail instead. Config keys (`chktex:`):
+`require_chktex`, `scan_globs`, `exclude_globs`.
+
+#### `doc-check-latex-log`
+
+Runs before push and fails when the last build's log has an undefined
+reference or citation, which pdflatex reports only as a warning (the PDF shows
+`??`). Pass the log paths as hook `args`, or set `latex_log.logs`. A log that
+does not exist passes, since there is no build to judge.
 
 #### Pair with: `lychee` (external links)
 

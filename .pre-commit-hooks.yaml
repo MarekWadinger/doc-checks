@@ -13,6 +13,10 @@
 #         - id: doc-check-mermaid
 #         - id: doc-check-links
 #         - id: doc-check-code-refs
+#         - id: doc-check-latex-cites
+#         - id: doc-check-chktex
+#         - id: doc-check-latex-log
+#           args: [paper/main.log]
 #
 # Defaults (scan globs, excludes, ignored targets) can be overridden per repo
 # in a `.doc-checks.yaml` at the consumer repo root — see README.
@@ -89,3 +93,25 @@
   pass_filenames: false
   always_run: true
   stages: [pre-commit]
+- id: doc-check-latex-cites
+  name: doc-check-latex-cites (~ before parenthetical citations, no spaces in key lists)
+  entry: doc-check-latex-cites
+  language: python
+  files: '\.tex$'
+  pass_filenames: true
+  stages: [pre-commit]
+- id: doc-check-chktex
+  name: doc-check-chktex (chktex with the repo's .chktexrc, skipped if chktex missing)
+  entry: doc-check-chktex
+  language: python
+  files: '\.tex$'
+  pass_filenames: true
+  stages: [pre-commit]
+- id: doc-check-latex-log
+  name: doc-check-latex-log (undefined references or citations in the last build)
+  entry: doc-check-latex-log
+  language: python
+  # The log paths come from the consumer's `args:`; the hook ignores staged files.
+  pass_filenames: false
+  always_run: true
+  stages: [pre-push]
